@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Smart Dashboard — Single File</title>
+  <!-- Simple, modern styles (all inline so file is standalone) -->
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#94a3b8; --accent:#6ee7b7; --glass: rgba(255,255,255,0.03);
+      --glass-2: rgba(255,255,255,0.02);
+      --shadow: 0 6px 20px rgba(2,6,23,0.6);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#071022 0%,#061226 100%);color:#e6eef8}
+    .app{display:flex;gap:20px;min-height:100vh;padding:28px}
+
+    /* Sidebar */
+    .sidebar{width:260px;background:linear-gradient(180deg,var(--card), #071428);border-radius:14px;padding:20px;box-shadow:var(--shadow);flex-shrink:0}
+    .brand{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+    .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#60a5fa);display:flex;align-items:center;justify-content:center;font-weight:700;color:#042022}
+    .title{font-weight:700;font-size:1.05rem}
+    .muted{color:var(--muted);font-size:0.85rem}
+    .nav{margin-top:18px}
+    .nav button{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border-radius:10px;background:transparent;border:0;color:inherit;cursor:pointer}
+    .nav button.active{background:var(--glass);}
+
+    /* Main area */
+    .main{flex:1;display:flex;flex-direction:column;gap:18px}
+    .topbar{display:flex;justify-content:space-between;align-items:center}
+    .search{display:flex;gap:10px;align-items:center;background:var(--glass-2);padding:10px;border-radius:10px;width:480px}
+    .search input{background:transparent;border:0;outline:none;color:inherit;width:100%}
+    .actions{display:flex;gap:8px;align-items:center}
+    .btn{padding:8px 12px;border-radius:10px;border:0;background:linear-gradient(90deg,#1f2937,#0b1220);cursor:pointer;color:var(--muted)}
+    .btn.primary{background:linear-gradient(90deg,var(--accent),#60a5fa);color:#052025;font-weight:700}
+
+    /* Grid */
+    .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:16px;border-radius:12px;box-shadow:var(--shadow)}
+    .span-3{grid-column:span 3}
+    .span-4{grid-column:span 4}
+    .span-6{grid-column:span 6}
+    .span-9{grid-column:span 9}
+    .card h3{margin:0;font-size:0.95rem}
+    .kpi{display:flex;justify-content:space-between;align-items:center}
+    .kpi .value{font-size:1.5rem;font-weight:700}
+    .small{font-size:0.78rem;color:var(--muted)}
+
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;text-align:left;font-size:0.9rem}
+    thead th{color:var(--muted);font-size:0.8rem}
+    tbody tr{border-top:1px solid rgba(255,255,255,0.03)}
+
+    /* Responsive */
+    @media (max-width:1000px){.app{flex-direction:column;padding:16px}.sidebar{width:100%;display:flex;flex-direction:row;overflow:auto}.main{width:100%}.grid{grid-template-columns:repeat(6,1fr)}.span-9{grid-column:span 6}.span-4{grid-column:span 3}.span-3{grid-column:span 3}}
+    @media (max-width:600px){.search{width:100%}}
+
+    /* Tiny helpers */
+    .spark{height:48px}
+    .chip{display:inline-block;padding:6px 8px;border-radius:999px;background:rgba(255,255,255,0.03);font-size:0.82rem}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">SD</div>
+        <div>
+          <div class="title">SmartDashboard</div>
+          <div class="muted">Project insights • demo</div>
+        </div>
+      </div>
+
+      <div class="nav">
+        <button class="active" data-view="overview">🏠 Overview</button>
+        <button data-view="analytics">📈 Analytics</button>
+        <button data-view="devices">🔌 Devices</button>
+        <button data-view="reports">🗂️ Reports</button>
+        <button data-view="settings">⚙️ Settings</button>
+      </div>
+
+      <div style="margin-top:auto;padding-top:12px">
+        <div class="small">Theme</div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn" id="toggleTheme">Toggle</button>
+          <button class="btn" id="resetData">Reset</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="opacity:0.7"><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></circle></svg>
+          <input id="q" placeholder="Search projects, metrics, users..." />
+        </div>
+        <div class="actions">
+          <div class="chip" id="dateRange">Last 7 days</div>
+          <button class="btn">🔔</button>
+          <button class="btn primary" id="newReport">New Report</button>
+        </div>
+      </div>
+
+      <!-- Grid -->
+      <section class="grid">
+        <div class="card span-3">
+          <h3>Active Projects</h3>
+          <div class="kpi"><div>
+            <div class="value" id="projectsCount">6</div>
+            <div class="small">Projects running this month</div>
+          </div>
+          <div class="spark" id="miniSpark1"></div></div>
+        </div>
+
+        <div class="card span-3">
+          <h3>Tasks Completed</h3>
+          <div class="kpi"><div>
+            <div class="value" id="tasksCompleted">1,254</div>
+            <div class="small">Completed in the selected range</div>
+          </div>
+          <div class="spark" id="miniSpark2"></div></div>
+        </div>
+
+        <div class="card span-3">
+          <h3>Team Happiness</h3>
+          <div class="kpi"><div>
+            <div class="value" id="happiness">88%</div>
+            <div class="small">Average sentiment score</div>
+          </div>
+          <div class="spark" id="miniSpark3"></div></div>
+        </div>
+
+        <div class="card span-3">
+          <h3>Monthly Burn</h3>
+          <div class="kpi"><div>
+            <div class="value" id="burn">$12.4k</div>
+            <div class="small">Infrastructure + Ops</div>
+          </div>
+          <div class="spark" id="miniSpark4"></div></div>
+        </div>
+
+        <div class="card span-9">
+          <h3>Project Progress</h3>
+          <canvas id="mainChart" height="120"></canvas>
+        </div>
+
+        <div class="card span-3">
+          <h3>Recent Activity</h3>
+          <table>
+            <thead><tr><th>User</th><th>Action</th></tr></thead>
+            <tbody id="activityTable">
+              <!-- Filled by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card span-6">
+          <h3>Top Contributors</h3>
+          <table>
+            <thead><tr><th>Name</th><th>Commits</th><th>Impact</th></tr></thead>
+            <tbody id="contributors"></tbody>
+          </table>
+        </div>
+
+        <div class="card span-6">
+          <h3>Open Issues</h3>
+          <table>
+            <thead><tr><th>Issue</th><th>Priority</th><th>Owner</th></tr></thead>
+            <tbody id="issuesTbl"></tbody>
+          </table>
+        </div>
+
+      </section>
+
+      <footer style="text-align:center;opacity:0.7;padding:12px 0">SmartDashboard • Demo • Single-file • Built for learning & prototyping</footer>
+    </main>
+  </div>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    // ---------- Sample data ----------
+    const data = {
+      labels: [...Array(14)].map((_,i)=>{
+        const d = new Date(); d.setDate(d.getDate()-13+i);
+        return d.toLocaleDateString();
+      }),
+      series: {
+        projects: [2,3,3,4,4,5,5,6,6,6,5,6,6,6],
+        tasks: [40,60,58,80,75,90,120,140,160,180,200,240,260,300],
+        happiness: [78,80,79,82,85,86,87,88,89,90,88,87,88,88]
+      },
+      activities:[
+        {user:'Asha',action:'Deployed v1.2'},
+        {user:'Ravi',action:'Closed issue #123'},
+        {user:'Neha',action:'Merged PR #98'},
+        {user:'Kumar',action:'Created report'},
+      ],
+      contributors:[
+        {name:'Asha',commits:34,impact:'High'},
+        {name:'Neha',commits:28,impact:'High'},
+        {name:'Ravi',commits:16,impact:'Medium'},
+      ],
+      issues:[
+        {t:'Login fails on old Android',p:'High',o:'Ravi'},
+        {t:'Chart rendering in IE11',p:'Low',o:'Asha'},
+        {t:'API timeout on reports',p:'Medium',o:'Neha'},
+      ]
+    }
+
+    // ---------- Fill tables ----------
+    function populate(){
+      const act = document.getElementById('activityTable'); act.innerHTML='';
+      data.activities.forEach(a=>{
+        const tr = document.createElement('tr'); tr.innerHTML=`<td>${a.user}</td><td>${a.action}</td>`; act.appendChild(tr);
+      });
+      const cont = document.getElementById('contributors'); cont.innerHTML='';
+      data.contributors.forEach(c=>{ const tr = document.createElement('tr'); tr.innerHTML=`<td>${c.name}</td><td>${c.commits}</td><td>${c.impact}</td>`; cont.appendChild(tr); });
+      const issues = document.getElementById('issuesTbl'); issues.innerHTML='';
+      data.issues.forEach(i=>{ const tr = document.createElement('tr'); tr.innerHTML=`<td>${i.t}</td><td>${i.p}</td><td>${i.o}</td>`; issues.appendChild(tr); });
+      // KPIs
+      document.getElementById('projectsCount').textContent = Math.max(...data.series.projects);
+      document.getElementById('tasksCompleted').textContent = data.series.tasks.reduce((a,b)=>a+b,0).toLocaleString();
+      document.getElementById('happiness').textContent = Math.round(data.series.happiness.reduce((a,b)=>a+b,0)/data.series.happiness.length)+'%';
+      document.getElementById('burn').textContent = '$'+(12400 + Math.floor(Math.random()*1200)).toLocaleString();
+    }
+
+    // ---------- Main chart ----------
+    const ctx = document.getElementById('mainChart');
+    const mainChart = new Chart(ctx,{
+      type:'line',
+      data:{labels:data.labels,datasets:[
+        {label:'Tasks',data:data.series.tasks,fill:true,tension:0.3,backgroundColor:createGradient(),borderWidth:2,borderColor:'rgba(102,126,234,0.9)',pointRadius:0},
+        {label:'Projects',data:data.series.projects,fill:false,tension:0.3,borderWidth:2,borderColor:'rgba(110,231,183,0.95)',pointRadius:2}
+      ]},
+      options:{responsive:true,plugins:{legend:{position:'top'},tooltip:{mode:'index',intersect:false}},scales:{y:{beginAtZero:true}}
+    });
+
+    function createGradient(){
+      const g = ctx.getContext('2d').createLinearGradient(0,0,0,120);
+      g.addColorStop(0,'rgba(102,126,234,0.45)'); g.addColorStop(1,'rgba(110,231,183,0.05)');
+      return g;
+    }
+
+    // ---------- Tiny sparklines (mini-charts) ----------
+    function drawSpark(el, values){
+      const c = document.createElement('canvas'); c.width=120; c.height=48; el.appendChild(c);
+      new Chart(c,{type:'line',data:{labels:values.map((_,i)=>i),datasets:[{data:values,fill:false,tension:0.3,borderWidth:2,borderColor:'rgba(255,255,255,0.7)',pointRadius:0}]},options:{responsive:false,plugins:{legend:false},scales:{x:{display:false},y:{display:false}}}});
+    }
+
+    // ---------- Interactions ----------
+    document.getElementById('newReport').addEventListener('click',()=>{
+      const n = prompt('Report name'); if(!n) return; alert(`Report "${n}" created (demo).`);
+    });
+
+    document.getElementById('toggleTheme').addEventListener('click',()=>{
+      const r = document.documentElement;
+      if(r.style.getPropertyValue('--bg')===''){ // not set stateful, do simple inversion demo
+        r.style.setProperty('--bg','#f6f9fc'); r.style.setProperty('--card','#ffffff'); r.style.setProperty('--muted','#4b5563'); r.style.setProperty('--accent','#60a5fa'); document.body.style.background='linear-gradient(180deg,#f8fafc,#ecfeff)'; document.body.style.color='#031026';
+      } else {
+        r.style.removeProperty('--bg'); r.style.removeProperty('--card'); r.style.removeProperty('--muted'); r.style.removeProperty('--accent'); document.body.style.background='linear-gradient(180deg,#071022,#061226)'; document.body.style.color='#e6eef8';
+      }
+    });
+
+    // nav behaviour
+    document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',e=>{
+      document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); document.querySelector('.chip').textContent = b.dataset.view.replace(/\b\w/g,l=>l.toUpperCase());
+    }));
+
+    // search
+    document.getElementById('q').addEventListener('input',e=>{
+      const q = e.target.value.toLowerCase();
+      const rows = document.querySelectorAll('#contributors tr');
+      rows.forEach(r=>{ r.style.display = r.innerText.toLowerCase().includes(q)?'':'none'; });
+    });
+
+    // small table & spark render once DOM ready
+    document.addEventListener('DOMContentLoaded',()=>{
+      populate();
+      drawSpark(document.getElementById('miniSpark1'), [2,3,3,4,4,5,5]);
+      drawSpark(document.getElementById('miniSpark2'), [40,60,58,80,75,90,120]);
+      drawSpark(document.getElementById('miniSpark3'), [78,80,79,82,85,86,87]);
+      drawSpark(document.getElementById('miniSpark4'), [12000,12200,12150,12300,12400,12450,12500]);
+    });
+
+    // Reset data demo
+    document.getElementById('resetData').addEventListener('click',()=>{ if(confirm('Reset demo data?')){ location.reload(); } });
+
+  </script>
+</body>
+</html>
